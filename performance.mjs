@@ -78,3 +78,12 @@ export function compactReport(report, response) {
   result.metrics = { ...result.metrics, returned_bytes_without_size_field: bytes(result) };
   return result;
 }
+export function selectGeminiEffort({ task, context, sources, reviewCount = 0 }) {
+  const large = sources.length >= 4 || reviewCount >= 4 || bytes(context) + sources.reduce((total, source) => total + bytes(source.content), 0) >= 24_000;
+  const complex = /root cause|race condition|deadlock|concurren|migrat|compatibility|regression|rollback|security review|design (?:an? |the )?(?:architecture|interface)|первопричин|гонк[аиу]|взаимн\p{L}* блокиров|конкурентн|параллельн|миграц|совместимост|регресси|откат|спроектир|аудит безопасност/iu.test(task);
+  const deep = /deep (?:analysis|review|investigation)|exhaustive|end.to.end (?:analysis|review)|глубок\p{L}* (?:анализ|разбор|аудит)|исчерпывающ/iu.test(task);
+  if (complex && deep) return 'xhigh';
+  if (complex || deep) return 'high';
+  const technical = /compar|analy[sz]|refactor|implement|debug|test plan|trade.?off|сравн|анализ|разбер|рефактор|реализ|исправ|план тест|отлад/iu.test(task);
+  return large || technical ? 'medium' : 'low';
+}

@@ -2,6 +2,7 @@ import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
 import { z } from 'zod';
 import { delegate, evaluate, sourceFiles, status, redact } from './core.mjs';
+import { geminiEfforts } from './config.mjs';
 
 const server = new McpServer({ name: 'gemini-jev', version: '1.1.0' }, {
   instructions: 'Delegate substantial routine drafting, code proposals and document analysis to delegate_task. Supply explicit files and 1-6 narrow review_checks for Jev. Results are advisory: Codex handles integration, tests and uncertain checks. Use jev_evaluate for compact routing, classification or checks on Codex/Gemini output. Do not duplicate completed work or send secrets. Prefer scripts for deterministic tasks.',
@@ -27,7 +28,7 @@ server.registerTool('bridge_status', {
 
 server.registerTool('delegate_task', {
   description: 'Send one routine task to Gemini, then check its draft with Jev. Prefer source_selections with inclusive 1-based line ranges and narrow review_context/review_evidence. Source indices follow files first, then source_selections. Exact successful Gemini and Jev requests are cached in memory for 10 minutes. Default compact response links to full artifacts and reports actual usage/timing. Cannot edit sources or execute commands. Gemini uses included Google AI Pro quota only; Jev uses separate TypeSafe quota.',
-  inputSchema: { task: text.min(1), context: text.default(''), files, source_selections: selections, review_checks: z.array(z.string().min(1).max(2000)).min(1).max(6), review_context: text.optional(), review_evidence: evidence, response_mode: z.enum(['compact', 'full']).default('compact') },
+  inputSchema: { task: text.min(1), context: text.default(''), files, source_selections: selections, review_checks: z.array(z.string().min(1).max(2000)).min(1).max(6), review_context: text.optional(), review_evidence: evidence, response_mode: z.enum(['compact', 'full']).default('compact'), reasoning_effort: z.enum(['auto', ...geminiEfforts]).default('auto').describe('Automatically route by task complexity by default. Override for a specific configured level when needed.') },
   annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: true },
 }, wrap(delegate));
 

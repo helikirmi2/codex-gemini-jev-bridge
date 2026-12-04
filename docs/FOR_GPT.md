@@ -20,7 +20,7 @@ In Codex or another local MCP environment, check for `gemini-jev` tools. If avai
 
 1. Inspect project permissions, local instructions, Node.js 22+, npm, and the Antigravity CLI. Reference official documentation linked in README when necessary.
 2. Run `npm ci --ignore-scripts` and `node setup.mjs`. On Windows systems where `npm.ps1` execution is restricted, use `npm.cmd`.
-3. Configure local `settings.json`. Do not copy paths from examples. Run `agy models` and select an available Gemini Flash model present in the account. Restrict `sourceRoots` to necessary project directories. Store the TypeSafe key in `.secrets/TYPESAFE_API_KEY` or an environment variable.
+3. Configure local `settings.json`. Do not copy paths from examples. Run `agy models` and select the available Gemini model identifiers for the account. Restrict `sourceRoots` to necessary project directories. Store the TypeSafe key in `.secrets/TYPESAFE_API_KEY` or an environment variable.
 4. Google account authentication requires manual user sign-in in the CLI. Do not extract OAuth tokens, session cookies, or passwords, and do not print keys to logs.
 5. Run offline tests: `npm test` and `node smoke.mjs --local-only`.
 6. Generate an installation plan using `node install.mjs`. Note that `--apply` modifies Codex configuration files and **alters the global Antigravity CLI profile**, imposing tool restrictions across all CLI sessions. Respect existing user permissions granted for setup without prompting repeatedly for identical approval.
@@ -68,7 +68,7 @@ For `jev_evaluate`, batch independent targeted questions into a single request. 
 
 Prefer inclusive 1-based `source_selections` to whole files. Zero-based source indices follow `files` first, then ranges in supplied order. Supply one `review_evidence` entry per criterion and use a concise `review_context`; otherwise the original full review context remains. Explicit empty evidence differs from omitted evidence. Keep `response_mode=compact` and inspect only relevant excerpts of `result_file`/`metadata_file`. Use `full` only for detailed ratings. Read the [performance contract and examples](PERFORMANCE.md).
 
-Successful exact requests have a fixed 10-minute process-local cache. Inspect `cached`, `coalesced`, `current_usage` and provider-call metrics before reporting consumption. Original cached usage is historical. Do not retry a known quota/auth failure. The bridge restores an omitted explicit credit prohibition after its own CLI execution; pre-call subscription validation remains strict. Restart MCP after updating to load new tool schemas and clear old process caches.
+Successful exact requests have a fixed 10-minute process-local cache. Inspect `cached`, `coalesced`, `current_usage` and provider-call metrics before reporting consumption. Original cached usage is historical. Leave `reasoning_effort` on `auto` for normal delegation and read the resolved level in `gemini_stats`. The bridge pins `useG1Credits=false` for each CLI session. Restart MCP after updating to load new tool schemas and clear old process caches.
 
 ## Essential Constraints
 

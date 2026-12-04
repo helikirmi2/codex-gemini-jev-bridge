@@ -14,7 +14,7 @@ On Windows, the default CLI executable path is `~/AppData/Local/agy/bin/agy.exe`
 & "$env:LOCALAPPDATA\agy\bin\agy.exe" models
 ```
 
-Select an available Gemini Flash model from `agy models`. Model names change, so the repository leaves the model choice to you.
+Select a Gemini model from `agy models`. Use a CLI release that supports session-only `--settings`.
 
 Gemini access specifically uses the Google AI Pro subscription's included Antigravity CLI quota with `useG1Credits=false`, no Gemini API backend, no overage credits/purchases, and no automatic paid fallback. Account and model availability is determined by Google, not by the bridge. You do not need to obtain a Gemini API key.
 
@@ -42,7 +42,8 @@ Edit `settings.json` while preserving valid JSON syntax. Forward slashes (`/`) w
 | `keyFile` | Path to the TypeSafe key file; default is `.secrets/TYPESAFE_API_KEY` |
 | `sourceRoots` | Array of directories from which files may be explicitly selected. `.` allows only this repository directory |
 | `geminiEntry` | Full path to the `agy` executable; `~/` prefix is supported |
-| `geminiModel` | An available Gemini Flash model identifier from `agy models`, replacing `CHOOSE_AVAILABLE_GEMINI_FLASH_MODEL` |
+| `geminiModel` | The Low model identifier from `agy models`, replacing `CHOOSE_AVAILABLE_GEMINI_MODEL` |
+| `geminiModelByEffort` | Optional routing with account-available model identifiers for `medium`, `high`, and optionally `xhigh` |
 | `jevModel` | Default is `jev-latest` |
 | `runtimeDirectory` | Local CLI working directory; default is `.runtime` |
 | `geminiTimeoutSeconds` | 10 to 180 seconds |
@@ -103,14 +104,14 @@ Per-task source limits permit up to 20 text files, a maximum of 200 KB per file,
 
 Use `source_selections` to send relevant inclusive line ranges. For delegation, `review_context` replaces drafting context only for Jev; `review_evidence` maps each criterion to selected source indices. The default response is compact; full draft/review artifacts are linked. Successful exact requests are cached for 10 minutes in memory, and cache hits report no new usage. See [parameters, limits and examples](PERFORMANCE.md).
 
-After its own CLI execution, the bridge restores an explicit omitted `useG1Credits=false` because Antigravity can omit default-valued settings when saving its profile. It preserves unrelated current settings and refuses enabled credits or changed providers/permissions. Initial profile validation stays strict.
+The bridge passes `useG1Credits=false` as a session-only CLI setting. Antigravity can omit the default from its profile. Explicitly enabled credits, custom providers and missing tool restrictions block delegation. `bridge_status` reports local blockers in `gemini_local_issues` without launching the CLI.
 
 ## Troubleshooting
 
 | Symptom | Action |
 | --- | --- |
 | `settings.json is missing` | Run `node setup.mjs` and configure the file |
-| Model unselected or unavailable | Check `agy models` and select an available Gemini Flash model in local `geminiModel` |
+| Model unselected or unavailable | Check `agy models` and update the model identifier for the reported effort level |
 | `useG1Credits must be false` | Check the CLI profile. Inspect `install.mjs`, then run `install.mjs --apply` to restore restrictions |
 | `helper tool restrictions have changed` | Restore CLI profile restrictions using the installer; do not bypass validation |
 | Antigravity authentication error | Sign in manually in the Antigravity CLI, then rerun a single test |

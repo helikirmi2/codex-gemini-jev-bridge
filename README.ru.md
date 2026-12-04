@@ -28,7 +28,7 @@ npm.cmd ci --ignore-scripts
 node setup.mjs
 ```
 
-Отредактируйте созданный `settings.json`: выберите доступную модель Gemini Flash из `agy models`, укажите путь к CLI и разрешите в `sourceRoots` только нужные проекты. Сохраните ключ TypeSafe отдельно в `.secrets/TYPESAFE_API_KEY`. Затем:
+В `settings.json` выберите модель Gemini из `agy models`, укажите путь к CLI и разрешите в `sourceRoots` только нужные проекты. Параметр `geminiModelByEffort` включает автоматический выбор уровня. Сохраните ключ TypeSafe отдельно в `.secrets/TYPESAFE_API_KEY` и выполните следующие команды.
 
 ```powershell
 npm.cmd test

@@ -28,7 +28,7 @@ npm.cmd ci --ignore-scripts
 node setup.mjs
 ```
 
-Edit the generated `settings.json`: select an available Gemini Flash model from `agy models`, set the CLI path and allow only the project folders you need in `sourceRoots`. Store the TypeSafe key separately in `.secrets/TYPESAFE_API_KEY`. Then:
+In `settings.json`, select a Gemini model from `agy models`, set the CLI path and allow only the project folders you need in `sourceRoots`. Set `geminiModelByEffort` to enable automatic reasoning levels. Store the TypeSafe key separately in `.secrets/TYPESAFE_API_KEY`. Then run the following commands.
 
 ```powershell
 npm.cmd test

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import os from 'node:os';
-import { sourceFiles, createGeminiRunner, createDelegate, evaluate, deniedActions, retainExplicitCreditFlag } from '../core.mjs';
+import { sourceFiles, createGeminiRunner, createDelegate, evaluate, deniedActions } from '../core.mjs';
 import { ExactCache, reviewPlan, bytes } from '../performance.mjs';
 
 async function temporary(t) {
@@ -20,7 +20,7 @@ async function temporary(t) {
 const config = { geminiModel: 'gemini-test', geminiBackend: 'antigravity-subscription', geminiEntry: 'synthetic-cli', runtimeDirectory: 'synthetic-runtime', geminiTimeoutSeconds: 10 };
 const profile = () => ({ useG1Credits: false, permissions: { deny: [...deniedActions] } });
 const success = { status: 'SUCCESS', response: 'A synthetic draft.', usage: { input_tokens: 42 }, num_turns: 1, duration_seconds: 2 };
-const runner = overrides => createGeminiRunner({ config: { ...config }, assertReady: () => {}, loadProfile: async () => profile(), prepareRuntime: async () => {}, start: async () => structuredClone(success), finalizeProfile: async () => {}, sanitize: String, ...overrides });
+const runner = overrides => createGeminiRunner({ config: { ...config }, assertReady: () => {}, loadProfile: async () => profile(), checkEntry: async () => {}, prepareRuntime: async () => {}, start: async () => structuredClone(success), sanitize: String, ...overrides });
 const deferred = () => { let resolve; const promise = new Promise(done => { resolve = done; }); return { promise, resolve }; };
 
 test('ranges transmit only selected inclusive lines, preserve labels, reject EOF and canonical whole/range conflicts', async t => {
@@ -131,19 +131,49 @@ test('failed preparation and provider errors release the lock without caching fa
   assert.equal(prepares, 3); assert.equal(starts, 2);
 });
 
-test('CLI sparse profile persistence restores only an omitted false credit flag, preserving other settings', async t => {
+test('a sparse CLI profile permits delegation without editing it, while unsafe settings fail', async t => {
   const root = await temporary(t);
   const file = path.join(root, 'profile.json');
-  const sparse = { permissions: profile().permissions, theme: 'synthetic', unrelated: { keep: true } };
+  const sparse = { permissions: profile().permissions, theme: 'synthetic' };
+  const readProfile = async () => JSON.parse(await fs.readFile(file, 'utf8'));
+  let starts = 0;
+  const realProfile = { config: { ...config, antigravitySettingsFile: file }, loadProfile: undefined };
+  const run = runner({ ...realProfile, start: async () => {
+    starts++;
+    assert.deepEqual(await readProfile(), sparse);
+    return success;
+  } });
   await fs.writeFile(file, JSON.stringify(sparse));
-  await retainExplicitCreditFlag(file);
-  assert.deepEqual(JSON.parse(await fs.readFile(file, 'utf8')), { ...sparse, useG1Credits: false });
-  for (const unsafe of [{ ...sparse, useG1Credits: true }, { ...sparse, useG1Credits: null }, { ...sparse, modelProvider: 'external' }, { ...sparse, permissions: {} }]) {
-    const text = JSON.stringify(unsafe);
-    await fs.writeFile(file, text);
-    await assert.rejects(retainExplicitCreditFlag(file));
-    assert.equal(await fs.readFile(file, 'utf8'), text);
+  const missingCli = runner({ ...realProfile, checkEntry: undefined });
+  await assert.rejects(missingCli('task', '', []), /CLI executable is missing/);
+  assert.deepEqual(await readProfile(), sparse);
+  assert.equal((await run('task', '', [])).stats.provider_calls, 1);
+  assert.deepEqual(await readProfile(), sparse);
+  assert.equal((await run('task', '', [])).stats.provider_calls, 0);
+  for (const unsafe of [{ ...sparse, useG1Credits: true }, { ...sparse, useG1Credits: null }, { ...sparse, modelProvider: 'external' }, { ...sparse, permissions: { deny: deniedActions.join(',') } }]) {
+    await fs.writeFile(file, JSON.stringify(unsafe));
+    await assert.rejects(run('task', '', []), /Gemini stopped/);
+    assert.deepEqual(await readProfile(), unsafe);
   }
+  assert.equal(starts, 1);
+});
+
+test('Gemini routes by complexity, allows an override and caches by the resolved model and effort', async () => {
+  const models = { medium: 'gemini-test-medium', high: 'gemini-test-high', xhigh: 'gemini-test-xhigh' };
+  const launches = [];
+  const run = runner({ config: { ...config, geminiModelByEffort: models }, start: async ({ model, effort }) => { launches.push({ model, effort }); return success; } });
+  for (const [task, effort] of [['Summarize these notes', 'low'], ['Сравни два способа реализации', 'medium'], ['Find the root cause of the deadlock', 'high'], ['Сделай глубокий анализ миграции и отката', 'xhigh']]) {
+    const first = await run(task, '', []);
+    assert.equal(first.stats.reasoning_effort, effort);
+    assert.equal(first.stats.model, effort === 'low' ? config.geminiModel : models[effort]);
+    assert.equal((await run(task, '', [], { reasoningEffort: effort })).stats.provider_calls, 0);
+  }
+  assert.equal((await run('Find the root cause of the deadlock', '', [], { reasoningEffort: 'low' })).stats.reasoning_effort, 'low');
+  assert.equal((await run('Extract data', '', [], { reviewCount: 4 })).stats.reasoning_effort, 'medium');
+  assert.equal(launches.length, 6);
+  const standard = runner({ config: { ...config, geminiModelByEffort: { medium: models.medium, high: models.high } } });
+  assert.equal((await standard('Deep analysis of a race condition', '', [])).stats.reasoning_effort, 'high');
+  await assert.rejects(standard('task', '', [], { reasoningEffort: 'xhigh' }), /xhigh is unconfigured/);
 });
 
 test('delegation validates evidence before providers and separates drafting from review', async t => {

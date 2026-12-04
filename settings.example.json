@@ -2,7 +2,7 @@
   "keyFile": ".secrets/TYPESAFE_API_KEY",
   "sourceRoots": ["."],
   "geminiEntry": "~/AppData/Local/agy/bin/agy.exe",
-  "geminiModel": "CHOOSE_AVAILABLE_GEMINI_FLASH_MODEL",
+  "geminiModel": "CHOOSE_AVAILABLE_GEMINI_MODEL",
   "jevModel": "jev-latest",
   "runtimeDirectory": ".runtime",
   "geminiTimeoutSeconds": 180,

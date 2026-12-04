@@ -46,7 +46,9 @@ Successful exact Gemini requests are cached in this MCP server process for 10 mi
 
 The current subscription/profile gate is checked on every Gemini call, including cache hits. Identical concurrent Gemini tasks share one execution; distinct concurrent tasks return a busy error. There is no automatic queue, paid fallback or persistent conversation reuse. Authentication/quota failures must not be repeatedly retried.
 
-Antigravity uses [sparse settings persistence](https://www.antigravity.google/docs/settings?tab=cli), which can omit default-valued settings. After its own CLI execution the bridge restores an omitted explicit `useG1Credits=false`, preserving current unrelated settings. It refuses explicit enabled credits or changed providers/permissions. A missing flag before a new execution still blocks Gemini; restore it through the installer. The profile remains global, affecting manual CLI sessions too.
+With `geminiModelByEffort` configured, `delegate_task` selects the model from task wording, selected source size and review count. Short extractions and drafts use Low. Comparisons, implementation and larger inputs use Medium. Complex tasks such as migration or root-cause analysis use High. Explicitly deep analysis of a complex task uses XHigh when configured, or High otherwise. Use `reasoning_effort` to override this heuristic. `gemini_stats` records the chosen model and effort, and both are part of the cache key.
+
+The bridge passes `useG1Credits=false` as a session setting on every launch. It checks the global profile for enabled credits, a custom provider and required tool restrictions. [Antigravity CLI settings](https://antigravity.google/docs/settings?tab=cli)
 
 ## Compact output and measurements
 
