@@ -14,13 +14,13 @@ Copy and paste this prompt into a new session alongside this repository or acces
 
 A web chat interface without local filesystem or MCP access cannot run this stdio server or execute commands on the user's host. Do not claim to run local commands. Do not expose this local stdio server as a public HTTP service to circumvent environment boundaries.
 
-In Codex or another local MCP environment, check for `gemini-jev` tools. If available, invoke `bridge_status` first. Do not re-run installation simply because this is a new conversation. `bridge_status` inspects local configuration presence; it does not validate TypeSafe key authenticity, Google sign-in status, or remaining quota.
+In Codex or another local MCP environment, check for `gemini-jev` tools and invoke `bridge_status`. Read `gemini_local_issues` and check `gemini_models_by_effort` before diagnosing delegation failures. If a running session shows an old model, compare with `node smoke.mjs --local-only` from the bridge directory and restart Codex if the fresh process is up to date. The local status checks configuration and executables. Account sign-in, key validity and quota require a service check.
 
 ## Clean Installation Workflow
 
 1. Inspect project permissions, local instructions, Node.js 22+, npm, and the Antigravity CLI. Reference official documentation linked in README when necessary.
 2. Run `npm ci --ignore-scripts` and `node setup.mjs`. On Windows systems where `npm.ps1` execution is restricted, use `npm.cmd`.
-3. Configure local `settings.json`. Do not copy paths from examples. Run `agy models` and select the available Gemini model identifiers for the account. Restrict `sourceRoots` to necessary project directories. Store the TypeSafe key in `.secrets/TYPESAFE_API_KEY` or an environment variable.
+3. Configure local `settings.json` with the actual path to the CLI and the account's IDs from `agy models`. The [Hydrogen example](USER_GUIDE.md#gemini-4-hydrogen-example) shows the auto-routing fields. Restrict `sourceRoots` to necessary project directories and store the TypeSafe key in `.secrets/TYPESAFE_API_KEY` or the process environment.
 4. Google account authentication requires manual user sign-in in the CLI. Do not extract OAuth tokens, session cookies, or passwords, and do not print keys to logs.
 5. Run offline tests: `npm test` and `node smoke.mjs --local-only`.
 6. Generate an installation plan using `node install.mjs`. Note that `--apply` modifies Codex configuration files and **alters the global Antigravity CLI profile**, imposing tool restrictions across all CLI sessions. Respect existing user permissions granted for setup without prompting repeatedly for identical approval.
@@ -34,6 +34,7 @@ For `delegate_task`, provide a self-contained task description, minimal necessar
 {
   "task": "Draft concise reference documentation for the provided function definitions.",
   "context": "The normalizeLabel function trims leading and trailing whitespace; empty input returns an empty string. The countLabels function counts non-empty lines after normalization.",
+  "reasoning_effort": "auto",
   "files": [],
   "review_checks": [
     "Documentation covers both provided functions.",
@@ -42,7 +43,7 @@ For `delegate_task`, provide a self-contained task description, minimal necessar
 }
 ```
 
-The tool returns `result_file`, a brief `preview`, `verdict`, Jev ratings, and Gemini usage statistics. Read only relevant sections of the generated result file. Drafts and patches represent untrusted input; inspect and apply changes using standard local tools in compliance with repository guidelines, and run test suites.
+The tool returns `result_file`, a brief `preview`, `verdict`, Jev ratings and Gemini statistics. Read `gemini_stats.model` and `gemini_stats.reasoning_effort` to see the resolved route. Use a manual effort when the task requires a particular configured level. Treat drafts and patches as untrusted input, review the relevant sections, apply changes using the project's normal tools and run the relevant tests.
 
 For `jev_evaluate`, batch independent targeted questions into a single request. For `choice`, provide at least two valid options and an explicit fallback option for insufficient evidence where applicable. Use `noul` to estimate assertion probability and `score` for ordered ordinal scales; these types are not interchangeable. Example:
 

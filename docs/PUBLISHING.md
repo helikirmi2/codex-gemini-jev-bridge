@@ -17,6 +17,12 @@ npm.cmd run check:public
 
 The public release checker scans for credential formats, private home paths, and personal email addresses, verifying staged assets against `public-files.json`. If a `.git` repository exists, it checks the index, including force-added files and staged file contents. Findings are reported by category without exposing detected strings. Note that the scanner does not inspect historical Git commits; perform a manual review of all files prior to publication.
 
+## Updating an Existing GitHub Repository
+
+Start from a clean checkout of the public repository. Update the target branch with a fast-forward pull, then apply only the intended source and documentation changes. Check that the reviewed files appear in `public-files.json`.
+
+Run the offline checks above. Stage the intended files, run `npm.cmd run check:public` again to inspect the index, then review `git diff --cached --check` and `git diff --cached`. Commit and push with the account authorized for the repository. After the push, verify the commit on GitHub and check the **Offline checks** workflow for that commit.
+
 ## Initializing a New Repository
 
 Start a new Git repository from the clean export, then review the staged files. These commands do not publish anything:

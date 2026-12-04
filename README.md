@@ -14,7 +14,7 @@ A local MCP server that lets Codex delegate substantial routine drafting, analys
 | --- | --- | --- |
 | Installation, usage and troubleshooting | [User guide](docs/USER_GUIDE.md) | [Инструкция пользователя](docs/USER_GUIDE.ru.md) |
 | Setup prompt and instructions for another GPT/Codex chat | [GPT guide](docs/FOR_GPT.md) | [Инструкция для GPT](docs/FOR_GPT.ru.md) |
-| Context selection, caching and metrics | [Performance guide](docs/PERFORMANCE.md) | [Быстродействие](docs/PERFORMANCE.ru.md) |
+| Reasoning levels, context selection, caching and metrics | [Performance guide](docs/PERFORMANCE.md) | [Быстродействие](docs/PERFORMANCE.ru.md) |
 | Preparing and publishing a clean source export | [Publishing guide](docs/PUBLISHING.md) | [Публикация](docs/PUBLISHING.ru.md) |
 
 ## Quick start
@@ -44,13 +44,17 @@ node install.mjs --apply
 
 The installer registers the MCP server, adds delegation rules and restricts the **global Antigravity CLI profile**, including manual CLI sessions. It backs up existing files. See the [user guide](docs/USER_GUIDE.md) for the exact changes and removal steps, then restart Codex.
 
+### Gemini 4 Hydrogen
+
+Use `agy models` to check which levels your account offers. The user guide includes a [Gemini 4 Hydrogen configuration example](docs/USER_GUIDE.md#gemini-4-hydrogen-example). With routing configured, short drafting and extraction use Low, comparisons and implementation use Medium, and complex work can use High or XHigh. To override the choice for one task, set `reasoning_effort` and check the resolved level in `gemini_stats`.
+
 ## MCP tools
 
 | Tool | Purpose |
 | --- | --- |
 | `delegate_task` | Gemini drafts text or a patch; Jev checks 1–6 criteria; results are saved locally |
 | `jev_evaluate` | Up to 12 compact routing, ranking or evidence questions per request |
-| `bridge_status` | Local configuration status without contacting the services |
+| `bridge_status` | Configured model IDs and local blockers without contacting the services |
 
 Only task text and explicitly selected files are sent to the providers. Credentials, local settings and generated results stay out of Git. Read the [data boundaries](SECURITY.md) and [delegation rules](docs/DELEGATION.md) before selecting files. Jev scores are advisory; they do not replace review or tests. Delegation still uses Codex for task setup and review, so it does not guarantee a fixed quota saving.
 
@@ -66,6 +70,8 @@ npm.cmd run check:public
 ```
 
 These checks and `node smoke.mjs --local-only` do not call Gemini or Jev. A live `node smoke.mjs` call uses their quotas and requires completed setup. Passing offline checks does not confirm account access or remaining quota.
+
+Already installed? Follow [Update and Uninstall](docs/USER_GUIDE.md#update-and-uninstall). If Codex still shows the previous model after an update, restart Codex to reload the bridge.
 
 ## License
 

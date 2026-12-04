@@ -40,13 +40,24 @@ Legacy `files` still selects whole files. You can combine different whole files 
 
 Shared evidence is transmitted once, with a map from each criterion to its source indices and optional context. Unreferenced sources are omitted from the review payload. An explicit empty `source_indices` array supplies no source evidence; omitting `review_evidence` supplies all selected sources to every criterion. Invalid indices/counts fail before Gemini is called. All criteria share the task, draft and global review context. Scoping is expressed in Jev instructions, not a security boundary between questions. Missing evidence or an unavailable check still requires Codex review.
 
+## Reasoning levels
+
+With `geminiModelByEffort` configured, `auto` selects a level locally from task wording, the size of the supplied context and sources, and the number of review checks. [Model configuration example](USER_GUIDE.md#gemini-4-hydrogen-example)
+
+| Level | Typical request |
+| --- | --- |
+| Low | Summarize notes or extract a few fields |
+| Medium | Compare approaches, propose an implementation or process larger input |
+| High | Find the root cause of a regression or plan a migration |
+| XHigh | Perform an explicitly deep analysis of a complex task, such as a migration and rollback |
+
+Set `reasoning_effort` to a configured level to override the automatic choice. Read the actual choice in `gemini_stats.model` and `gemini_stats.reasoning_effort`. The automatic choice uses High if XHigh was selected and its model is unconfigured.
+
 ## Cache and concurrent calls
 
-Successful exact Gemini requests are cached in this MCP server process for 10 minutes, up to 20 entries. The key includes prompt, selected contents/ranges/paths, model, CLI entry, instructions and enforced policy. Jev exact evaluations have the same fixed TTL and up to 100 entries. Each cache has a 2 MB serialized-result budget; entries are evicted oldest first. Expiration is not extended by access. Caches are memory-only, disappear on restart and do not store failures.
+Successful exact Gemini requests are cached in this MCP server process for 10 minutes, up to 20 entries. The key includes the prompt, selected content and paths, resolved model and effort, CLI entry and policy. Jev exact evaluations have the same fixed TTL and up to 100 entries. Each cache holds up to 2 MB of serialized results and evicts the oldest entries first. Only successful requests enter the cache. Access leaves the original expiration in place, and restarting the server clears the cache.
 
 The current subscription/profile gate is checked on every Gemini call, including cache hits. Identical concurrent Gemini tasks share one execution; distinct concurrent tasks return a busy error. There is no automatic queue, paid fallback or persistent conversation reuse. Authentication/quota failures must not be repeatedly retried.
-
-With `geminiModelByEffort` configured, `delegate_task` selects the model from task wording, selected source size and review count. Short extractions and drafts use Low. Comparisons, implementation and larger inputs use Medium. Complex tasks such as migration or root-cause analysis use High. Explicitly deep analysis of a complex task uses XHigh when configured, or High otherwise. Use `reasoning_effort` to override this heuristic. `gemini_stats` records the chosen model and effort, and both are part of the cache key.
 
 The bridge passes `useG1Credits=false` as a session setting on every launch. It checks the global profile for enabled credits, a custom provider and required tool restrictions. [Antigravity CLI settings](https://antigravity.google/docs/settings?tab=cli)
 
